@@ -1,0 +1,157 @@
+---
+title: "Vaccinations Dataset Analysis"
+---
+
+
+## introduction
+The vaccinations dataset contains survey-based responses related to vaccination behaviour collected during different survey periods. Each observation represents the number of participants (freq) associated with a specific response category for a given survey. The dataset also includes survey identifiers, subject groups, and the start and end dates of data collection. Since the data is aggregated frequency data with categorical variables, it is suitable for analysing distributions, proportions, and changes in vaccination responses across surveys and subject groups.
+
+
+## setup
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(mosaic) 
+library(ggformula)
+library(skimr)
+library(vcd) 
+library(ggalluvial)
+library(dplyr)
+library(RColorBrewer)
+```
+
+```{r}
+data("vaccinations")
+```
+
+```{r}
+head(vaccinations)
+skim(vaccinations)
+
+```
+
+```{r}
+names(vaccinations)
+```
+
+## data cleaning and munging
+
+converting the data to factors
+
+```{r}
+vaccinations_clean <- vaccinations %>%
+  mutate(
+    survey = factor(survey),
+    subject = factor(subject),
+    response = factor(response),
+    start_date = as.Date(start_date),
+    end_date = as.Date(end_date)
+  )
+
+```
+
+checking for missing values
+
+```{r}
+colSums(is.na(vaccinations_clean))
+
+```
+
+
+creating contingency tables
+
+# survey vs response
+
+```{r}
+survey_response_table <- xtabs(freq ~ survey + response, data = vaccinations_clean)
+survey_response_table
+
+```
+The contingency table shows that the distribution of responses varies across surveys. In the earlier surveys (ms153_NSA and ms432_NSA), a large number of participants reported “Sometimes”, while the most recent survey (ms460_NSA) shows a noticeable increase in “Always” responses. This suggests a shift towards more consistent vaccination behaviour over time.
+
+
+# subject vs response
+
+```{r}
+subject_response_table <- xtabs(freq ~ subject + response, data = vaccinations_clean)
+subject_response_table
+```
+This table shows that vaccination responses differ across subject groups. Some subjects report mostly “Always”, while others have higher counts in “Missing” or “Sometimes”. This indicates that vaccination behaviour is not uniform across groups and varies depending on the subject category.
+
+
+```{r}
+vaccinations_expanded <- vaccinations_clean %>%
+  uncount(freq)
+
+```
+uncount(freq) repeats each row according to its frequency.
+
+## visualisations
+
+##visualisation 1: response distribution (bar chart)
+
+```{r}
+library(RColorBrewer)
+
+ggplot(vaccinations_expanded,
+       aes(x = response, fill = response)) +
+  geom_bar(width = 0.7, color = "black") +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    title = "Overall Distribution of Vaccination Responses",
+    x = "Response",
+    y = "Number of Participants",
+    fill = "Response"
+  ) +
+  theme_minimal()
+
+```
+This bar chart shows the overall distribution of vaccination responses across all surveys. Most participants fall under the “Sometimes” category, followed by “Always”, while fewer participants reported “Never”. A noticeable number of responses are also missing, indicating that vaccination behaviour is varied, with many participants not consistently following vaccination practices.
+
+
+## visualisation 2: proportional bar by survey
+
+```{r}
+ggplot(vaccinations_expanded,
+       aes(x = survey, fill = response)) +
+  geom_bar(position = "fill", color = "black") +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    title = "Proportion of Vaccination Responses Across Surveys",
+    x = "Survey",
+    y = "Proportion",
+    fill = "Response"
+  ) +
+  theme_minimal()
+
+
+```
+This chart shows the proportion of vaccination responses within each survey. In the earlier survey (ms153_NSA), most participants reported “Sometimes”, with a smaller share reporting “Always.” The middle survey (ms432_NSA) shows a large proportion of missing responses and a lower share of consistent vaccination. In the most recent survey (ms460_NSA), the proportion of “Always” responses increases noticeably, while missing responses decrease. Overall, the chart suggests a shift toward more regular vaccination behaviour over time, along with improved response completeness.
+
+
+## visualisation 3: survey -> response (alluvial chart)
+
+```{r}
+
+ggplot(vaccinations_clean,
+       aes(axis1 = survey, axis2 = response, y = freq)) +
+  geom_alluvium(aes(fill = response), width = 0.2, alpha = 0.8) +
+  geom_stratum(width = 0.3, fill = "grey85", color = "black") +
+  geom_text(stat = "stratum", aes(label = after_stat(stratum)), size = 3) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    title = "Flow of Vaccination Responses Across Surveys",
+    x = "",
+    y = "Number of Participants",
+    fill = "Response"
+  ) +
+  theme_minimal()
+
+```
+The alluvial plot shows how vaccination responses are distributed across different surveys. The width of each flow represents the number of participants in each response category. Earlier surveys have a larger flow toward “Sometimes”, while the most recent survey shows a stronger flow toward “Always.” At the same time, the flow for missing responses decreases. This indicates a shift toward more consistent vaccination behaviour and improved response participation over time.
+
+
+## conclusion
+The analysis of the vaccinations dataset reveals clear patterns in participant responses across survey periods. While many respondents initially reported vaccinating only occasionally, later surveys show a noticeable increase in consistent (“Always”) vaccination behaviour and a reduction in missing responses. The proportional and flow-based visualisations indicate a gradual shift toward more regular vaccination practices over time. Overall, the results suggest improving vaccination consistency among participants, along with better response participation across surveys.
+

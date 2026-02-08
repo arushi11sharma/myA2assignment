@@ -1,0 +1,40 @@
+---
+title: "index"
+format: html
+editor: visual
+---
+
+## Overview
+
+This website presents the visual analysis for three different datasets as part of the A2 Data Visualisation assignment.  
+
+The objective of this assignment is to:
+- Inspect and understand different types of data
+- Perform necessary data cleaning and transformation
+- Create meaningful visualisations
+- Interpret patterns using concepts such as distribution, proportions, relationships, and flow
+
+Each dataset explores a different type of data and visualisation approach. Click on a dataset below to view the analysis.
+
+---
+
+## Datasets
+
+### 1. Alligator Diet Dataset
+This dataset examines the diet patterns of alligators across different lakes, sizes, and sexes. The analysis focuses on understanding food distribution and how dietary patterns vary by location.
+
+[View Alligator Analysis](alligator.html)
+
+---
+
+### 2. Big Mac Index Dataset
+This dataset compares Big Mac prices across countries and over time. The visualisations explore price distribution, variation between countries, and long-term global trends.
+
+[View Big Mac Analysis](bigmac.html)
+
+---
+
+### 3. Vaccination Survey Dataset
+This dataset contains survey responses related to vaccination behaviour across different time periods. The analysis focuses on response distributions, proportional changes, and behavioural trends over surveys.
+
+[View Vaccination Analysis](vaccinations.html)

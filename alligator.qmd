@@ -1,0 +1,257 @@
+---
+title: "Alligator Dataset Analysis"
+---
+
+
+## Introduction
+
+This dataset contains information about the diet of alligators across different lakes. The variables include lake, size, sex, food type, and the count of observations.
+
+The goal of this analysis is to:
+1. Inspect and understand the data
+2. Identify data types and structure
+3. Perform necessary cleaning
+4. Create meaningful visualisations
+5. Justify the choice of each visualisation based on the data and concepts learned
+
+## setup
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(mosaic) 
+library(ggformula)
+library(skimr)
+library(vcd) 
+library(ggalluvial)
+library(dplyr)
+library(RColorBrewer)
+```
+
+```{r}
+
+url <- "https://vincentarelbundock.github.io/Rdatasets/csv/vcdExtra/Alligator.csv"
+alligator <- read.csv(url)
+
+# Check column names
+names(alligator)
+
+# Remove index column safely if present
+alligator <- alligator %>% select(-any_of("rownames"))
+
+head(alligator)
+
+```
+
+## inspecting the data 
+
+```{r}
+summary(alligator)
+```
+
+## checking for missing values 
+
+```{r}
+sum(is.na(alligator))
+
+```
+there are no missing values
+
+## understanding the dataset
+
+Possible questions this dataset can answer:
+
+1. Which food type is consumed the most?
+2. Does diet vary across lakes?
+3. What is the proportional distribution of diet?
+4. How do dietary counts flow between lakes and food types?
+
+Based on the data structure:
+Most variables are categorical
+Only one numeric variable (count)
+
+## mutating the data
+
+```{r}
+alligator <- alligator %>%
+  mutate(
+    lake = as.factor(lake),
+    sex = as.factor(sex),
+    size = as.factor(size),
+    food = as.factor(food)
+  )
+
+```
+All categorical variables were converted to factors to ensure correct grouping and visualisation.
+
+
+```{r}
+str(alligator)
+summary(alligator)
+
+```
+
+
+Since the dataset consists mainly of categorical variables with a frequency count, the analysis focuses on:
+1. Distribution of food types
+2. Group comparisons across lakes, size, and sex
+3. Proportional differences
+4. Relationships between categorical variables
+
+Since the dataset contains only one numeric frequency variable and no time component, distribution plots such as histograms, density plots, scatter plots, line charts, and area charts are not appropriate.
+
+## visualisations
+
+## visualisation 1: overall distribution (bar chart)
+
+A bar chart provides a clear comparison of total counts across food categories and helps identify the dominant diet.
+
+```{r}
+# Total count of each food type
+food_total <- alligator %>%
+  group_by(food) %>%
+  summarise(total = sum(count))
+
+
+# Find the maximum value for placing annotation
+max_value <- max(food_total$total)
+
+ggplot(food_total, aes(x = food, y = total, fill = food)) +
+  geom_col() +   # uses actual values directly
+  scale_fill_brewer(palette = "Set2") +
+  annotate(
+    "text",
+    x = "fish",
+    y = max_value + 10,
+    label = "Fish is the dominant food source",
+    size = 4
+  ) +
+  labs(
+    title = "Overall Distribution of Alligator Diet",
+    x = "Food Type",
+    y = "Total Count"
+  ) +
+  theme_minimal()
+
+```
+Fish appears as the most consumed food type by a large margin, indicating that aquatic prey forms the primary component of the alligator diet. Other food types such as invertebrates, reptiles, and birds occur in much smaller quantities, suggesting they play a secondary role in feeding behaviour.
+
+
+## visualisation 2: diet by lake (stacked bar chart)
+
+```{r}
+ggplot(alligator, aes(x = lake, y = count, fill = food)) +
+  geom_col() +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    title = "Diet Composition of Alligators Across Lakes",
+    x = "Lake",
+    y = "Total Count",
+    fill = "Food Type"
+  ) +
+  theme_minimal()
+
+```
+The chart shows that fish is the dominant food type across all lakes, reinforcing the overall pattern observed earlier. However, the composition of secondary food sources varies between lakes. Some lakes show relatively higher counts of reptiles or invertebrates, suggesting differences in local prey availability or habitat conditions. The variation in total bar heights also indicates differences in the number of observations or population size across lakes.
+
+## visualisation 3: proportion by lake
+
+
+
+## creating contingency tables
+
+# Contingency table: Lake vs Food
+```{r}
+lake_food_table <- xtabs(count ~ lake + food, data = alligator)
+
+lake_food_table
+
+```
+
+# Proportion within each lake (row proportions)
+```{r}
+lake_food_prop <- prop.table(lake_food_table, margin = 1)
+
+lake_food_prop
+
+```
+
+
+```{r}
+lake_food_prop_df <- as.data.frame(lake_food_prop)
+colnames(lake_food_prop_df) <- c("lake", "food", "Freq")
+
+```
+
+## proportional diet distribution by lake
+
+```{r}
+
+ggplot(lake_food_prop_df, aes(x = lake, y = Freq, fill = food)) +
+  geom_col() +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    title = "Proportional Diet Distribution by Lake",
+    x = "Lake",
+    y = "Proportion",
+    fill = "Food Type"
+  ) +
+  theme_minimal()
+
+```
+
+This proportional stacked bar chart compares the relative composition of food types consumed by alligators across different lakes, with each bar normalised to allow comparison independent of total sample size. Fish remains the dominant food source in all lakes, confirming its importance as the primary component of the alligator diet. However, the chart also reveals differences in dietary diversity: Lake Hancock shows a stronger reliance on fish, while lakes such as Oklawaha and Trafford display a more balanced distribution with higher proportions of invertebrates, reptiles, and other prey. These variations suggest that although overall feeding behaviour is similar, local environmental conditions and prey availability likely influence the diversity of the diet across lakes.
+
+
+## visualisation 4: lake vs food (mosaic plot)
+
+
+```{r}
+lake_food_table <- xtabs(count ~ lake + food, data = alligator)
+lake_food_table
+
+```
+
+```{r}
+mosaic(
+  lake_food_table,
+  shade = TRUE,
+  legend = TRUE,
+  labeling_args = list(set_varnames = c(lake = "Lake", food = "Food Type")),
+  main = "Mosaic Plot of Alligator Diet by Lake"
+)
+
+```
+This mosaic plot shows the relationship between lake and food type using proportional areas, where the width of each lake represents the total number of observations and the divisions within each section show the relative diet composition. Fish occupies the largest area across all lakes, confirming that it is the main component of the alligator diet. However, the proportions of other food types such as invertebrates, reptiles, and birds vary between lakes, indicating differences in dietary diversity across locations. Overall, the plot suggests that while alligators rely heavily on fish in every lake, the composition of their diet changes depending on the local environment and availability of prey.
+
+
+## visualisation 4: lake to food (alluvial plot)
+
+```{r}
+ggplot(alligator,
+       aes(axis1 = lake, 
+           axis2 = food, 
+           y = count)) +
+  
+  geom_alluvium(aes(fill = food), width = 1/12) +
+  
+  geom_stratum(width = 1/12, fill = "grey90", color = "black") +
+  
+  geom_text(stat = "stratum",
+            aes(label = after_stat(stratum)),
+            size = 3) +
+  
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    title = "Alluvial Plot of Alligator Diet: Flow from Lake to Food Type",
+    x = "",
+    y = "Count",
+    fill = "Food Type"
+  ) +
+  theme_minimal()
+
+```
+This alluvial plot visualises the flow of dietary counts from each lake to different food types, where the width of each stream represents the number of observations linking a lake to a particular food category. The thick flows from all lakes to fish indicate that it is the most commonly consumed food type across locations, reinforcing its dominance in the alligator diet. Flows to other categories such as invertebrates, reptiles, birds, and other prey are comparatively thinner, but their varying widths across lakes highlight differences in dietary composition. Overall, the plot shows that while fish is consistently the primary food source, the distribution of secondary food types varies by lake, suggesting differences in local habitat conditions and prey availability.
+
+## conclusion 
+Overall, the analysis shows that alligator diets are strongly dominated by fish across all lakes, indicating a consistent reliance on aquatic prey. However, visualisations of proportions, contingency relationships, and flow reveal meaningful variation in the distribution of secondary food types such as invertebrates, reptiles, and birds across locations. While the overall feeding pattern remains similar, the differences in dietary composition suggest that local environmental conditions and prey availability influence diet diversity. Together, the visualisations demonstrate how categorical frequency data can be explored through counts, proportions, contingency tables, and flow to understand both overall patterns and location-specific variations.
